@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>My experiment</title>
+    <script src="https://unpkg.com/jspsych@8.2.2"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
+    <link href="https://unpkg.com/jspsych@8.2.2/css/jspsych.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body></body>
+  <script>
+    /* initialize jsPsych */
+    var jsPsych = initJsPsych({
+      on_finish: function() {
+        jsPsych.data.displayData();
+      }
+    }
+
+
+    );
+
+    /* create timeline */
+    var timeline = [];
+
+    
+    
+    var welcome = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: "Welcome to the experiment. Press any key to begin."
+  };
+  timeline.push(welcome);
+
+  /* define instructions trial */
+  var instructions = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: `
+  <p>In this experiment, you will see a string of letters in the center of the screen.</p>
+  <p>If the letters form a <strong>real English word</strong>, press the <strong>F key</strong> as fast as you can.</p>
+  <p>If the letters do <strong>NOT</strong> form a real word, press the <strong>J key</strong> as fast as you can.</p>
+  <p>Examples:</p>
+  <p><strong>BANANA</strong> is a real word → Press F</p>
+  <p><strong>NABNAA</strong> is NOT a real word → Press J</p>
+  <p>Press any key to begin.</p>
+`,
+  post_trial_gap: 2000
+};
+timeline.push(instructions);
+ 
+/* define trial stimuli array for timeline variables */
+    var test_stimuli = [
+  // High frequency words
+  { stimulus: "HOUSE", correct_response: 'f', word_type: 'high_freq'},
+  { stimulus: "WATER", correct_response: 'f', word_type: 'high_freq'},
+  { stimulus: "PEOPLE", correct_response: 'f', word_type: 'high_freq'},
+  { stimulus: "SCHOOL", correct_response: 'f', word_type: 'high_freq'},
+  { stimulus: "LIGHT", correct_response: 'f', word_type: 'high_freq'},
+  
+  // Low frequency words
+  { stimulus: "ANVIL", correct_response: 'f', word_type: 'low_freq'},
+  { stimulus: "QUARTZ", correct_response: 'f', word_type: 'low_freq'},
+  { stimulus: "COMPASS", correct_response: 'f', word_type: 'low_freq'},
+  { stimulus: "SHRUB", correct_response: 'f', word_type: 'low_freq'},
+  { stimulus: "LANTERN", correct_response: 'f', word_type: 'low_freq'},
+  
+  // Non-words (pronounceable pseudowords)
+  { stimulus: "BRANE", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "FLORK", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "STOPE", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "GLINK", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "PLAND", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "TROBE", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "DATCH", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "SNURT", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "BLAFE", correct_response: 'j', word_type: 'nonword'},
+  { stimulus: "CRONT", correct_response: 'j', word_type: 'nonword'}
+];
+  /* define fixation and test trials */
+    var fixation = {
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: '<div style="font-size:60px;">+</div>',
+      choices: "NO_KEYS",
+      trial_duration: function(){
+        return jsPsych.randomization.sampleWithoutReplacement([250, 500, 750, 1000, 1250, 1500, 1750, 2000], 1)[0];
+      },
+      data:{
+        task: 'fixation'
+      }
+    };
+
+   var test = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: jsPsych.timelineVariable('stimulus'),  // Keep it simple!
+  choices: ['f', 'j'],
+  data: {
+    task: 'response',
+    correct_response: jsPsych.timelineVariable('correct_response'),
+    word_type: jsPsych.timelineVariable('word_type')
+  },
+  on_finish: function(data){
+    data.correct = jsPsych.pluginAPI.compareKeys(data.response, data.correct_response);
+  }
+};
+    
+
+  /* define test procedure */
+    var test_procedure = {
+      timeline: [fixation, test],
+      timeline_variables: test_stimuli,
+      randomize_order: true,
+      repetitions: 1
+    };
+    timeline.push(test_procedure);
+
+    var debrief_block = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: function() {
+
+    var trials = jsPsych.data.get().filter({task: 'response'});
+    var correct_trials = trials.filter({correct: true});
+    var accuracy = Math.round(correct_trials.count() / trials.count() * 100);
+    var rt = Math.round(correct_trials.select('rt').mean());
+
+    return `<p>You responded correctly on ${accuracy}% of the trials.</p>
+      <p>Your average response time was ${rt}ms.</p>
+      <p>Press any key to complete the experiment. Thank you!</p>`;
+
+  }
+};
+timeline.push(debrief_block);
+
+
+    /* start the experiment */
+
+jsPsych.run(timeline);
+  </script>
+</html>
